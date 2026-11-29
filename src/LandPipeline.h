@@ -11,9 +11,9 @@ class LandPipeline {
         LandPipeline(const std::string& hight_res_filename, const std::string& low_res_filename);
 
         void generate_land(int R = 30, int nb_atom = 8);
-
+        void learning_dic(int R = 100);
     private:
-        void extract_patches(std::string mode);
+        void extract_patches(HeightMap& map, std::vector<Patch>& patches);
         Patch extract(int cx, int cy, size_t nb_pixels, HeightMap& map);
         OMP omp;
         HeightMap hight_res_map;

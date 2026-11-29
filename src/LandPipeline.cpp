@@ -11,15 +11,10 @@ void LandPipeline::generate_land(int R, int nb_atom) {
     step = radius;
     s = nb_atom;
 
-    extract_patches("low");
-    extract_patches("hight");
+    extract_patches(low_res_map, low_res_patches);
 }
 
-void LandPipeline::extract_patches(std::string mode) {
-
-    HeightMap& map = (mode == "low") ? low_res_map : hight_res_map;
-    std::vector<Patch>& patches = (mode == "low") ? low_res_patches : hight_res_patches;
-
+void LandPipeline::extract_patches(HeightMap& map, std::vector<Patch>& patches) {
     patches.clear();
     patches.reserve(size_t(map.width / step + 1) * (map.height / step + 1));
 
@@ -63,4 +58,12 @@ Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, HeightMap& map) {
             p.Ti /= norm;
         p.norm = norm;
         return p;
+}
+
+
+void LandPipeline::learning_dic(int R) {
+    radius = R;
+    step = R;
+
+    extract_patches(hight_res_map, hight_res_patches);
 }
