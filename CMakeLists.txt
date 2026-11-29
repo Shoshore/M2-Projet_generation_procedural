@@ -44,6 +44,9 @@ add_executable(sparse
 	src/Viewport.h
 	src/OMP.h
 	src/OMP.cpp
+	src/Utils.h
+	src/LandPipeline.h
+	src/LandPipeline.cpp
 
 	lib/stb_image.h
 )

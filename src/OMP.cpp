@@ -2,21 +2,21 @@
 #include <vector>
 
 
-void OMP::compute_OMP(const Eigen::VectorXd& x, const Eigen::MatrixXd& D, int L, Eigen::VectorXd& coeff) {
+void OMP::compute_OMP(const Eigen::VectorXd& x, const Eigen::MatrixXd& D, int s, Eigen::VectorXd& coeff) {
     const int dim = x.rows();
     const int atom_num = D.cols();
-    L = std::min({L, dim, atom_num});
+    s = std::min({s, dim, atom_num});
 
     coeff = Eigen::VectorXd::Zero(atom_num);
     Eigen::VectorXd residual = x;
 
     std::vector<int> selected_index;
-    selected_index.reserve(L);
+    selected_index.reserve(s);
 
-    Eigen::MatrixXd temp(dim, L);
+    Eigen::MatrixXd temp(dim, s);
     Eigen::VectorXd a;
 
-    for (int i = 0; i < L; i++) {
+    for (int i = 0; i < s; i++) {
         Eigen::VectorXd dot_p = D.transpose() * residual;
 
         int max_index = 0;
