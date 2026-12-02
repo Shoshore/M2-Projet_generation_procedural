@@ -2,16 +2,29 @@
 #include "src/Utils.h"
 #include <iostream>
 
-LandPipeline::LandPipeline(const std::string& hight_res_filename, const std::string& low_res_filename)
+LandPipeline::LandPipeline()
     : omp(OMP()) {}
 
 
-void LandPipeline::generate_land(int R, int nb_atom, const HeightMap& map) {
+// TODO : put somehow dict input
+std::vector<uint> LandPipeline::generate_land(int R, int nb_atom, const HeightMap& map) {
     radius = R;
     step = radius;
     s = nb_atom;
 
     extract_patches(map, low_res_patches);
+
+    std::vector<Eigen::VectorXd> vec_coeff;
+    size_t lr_size = low_res_patches.size();
+    for (size_t p = 0; p < lr_size; p++)
+    {
+        Eigen::VectorXd coeff;
+        // omp.compute_OMP(low_res_patches[p], HERE DICT, nb_atom, coeff);
+        vec_coeff.push_back(coeff)
+    }
+    std::vector<uint> new_heighmap;
+    // TODO : with the 1:1 dict multi res give back the new heighmap
+    return new_heighmap;
 }
 
 void LandPipeline::extract_patches(const HeightMap& map std::vector<Patch>& patches) {
@@ -64,6 +77,6 @@ Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, const HeightMap& m
 void LandPipeline::learning_dic(int R, const HeightMap& map) {
     radius = R;
     step = R;
-
+    hight_res_map = map
     extract_patches(map, hight_res_patches);
 }

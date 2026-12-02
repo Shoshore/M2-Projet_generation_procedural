@@ -11,13 +11,14 @@ class LandPipeline {
         LandPipeline();
 
         void generate_land(int R = 30, int nb_atom = 8, const HeightMap& map);
-        void learning_dic(int R = 100);
+        void learning_dic();
     private:
         void extract_patches(const HeightMap& map, std::vector<Patch>& patches);
         Patch extract(int cx, int cy, size_t nb_pixels, const HeightMap& map);
         OMP omp;
         std::vector<Patch> low_res_patches;
         std::vector<Patch> hight_res_patches;
+        HeightMap hight_res_map;
         int radius;
         int step;
         int s;
