@@ -3,18 +3,18 @@
 #include <iostream>
 
 LandPipeline::LandPipeline(const std::string& hight_res_filename, const std::string& low_res_filename)
-    : hight_res_map(hight_res_filename), low_res_map(low_res_filename), omp(OMP()) {}
+    : omp(OMP()) {}
 
 
-void LandPipeline::generate_land(int R, int nb_atom) {
+void LandPipeline::generate_land(int R, int nb_atom, const HeightMap& map) {
     radius = R;
     step = radius;
     s = nb_atom;
 
-    extract_patches(low_res_map, low_res_patches);
+    extract_patches(map, low_res_patches);
 }
 
-void LandPipeline::extract_patches(HeightMap& map, std::vector<Patch>& patches) {
+void LandPipeline::extract_patches(const HeightMap& map std::vector<Patch>& patches) {
     patches.clear();
     patches.reserve(size_t(map.width / step + 1) * (map.height / step + 1));
 
@@ -32,7 +32,7 @@ void LandPipeline::extract_patches(HeightMap& map, std::vector<Patch>& patches) 
             patches.push_back(extract(cx, cy, nb_pixels, map));
 }
 
-Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, HeightMap& map) {
+Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, const HeightMap& map) {
         Patch p;
         p.cx = cx;
         p.cy = cy;
@@ -61,9 +61,9 @@ Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, HeightMap& map) {
 }
 
 
-void LandPipeline::learning_dic(int R) {
+void LandPipeline::learning_dic(int R, const HeightMap& map) {
     radius = R;
     step = R;
 
-    extract_patches(hight_res_map, hight_res_patches);
+    extract_patches(map, hight_res_patches);
 }
