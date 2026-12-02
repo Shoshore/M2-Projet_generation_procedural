@@ -14,12 +14,18 @@ struct HeightMap {
     HeightMap(const std::string &filename) {
         image = stbi_load(filename.c_str(), &width, &height, &nChannels, 0);
     }
+    HeightMap() {}
 
     ~HeightMap() {
         if (image)
             stbi_image_free(image);
     }
 
+    void load_map(const std::string &filename) {
+        if (image)
+            stbi_image_free(image);
+        image = stbi_load(filename.c_str(), &width, &height, &nChannels, 0);
+    }
     float at(int x, int y) const {
         x = std::clamp(x, 0, width - 1);
         y = std::clamp(y, 0, height - 1);

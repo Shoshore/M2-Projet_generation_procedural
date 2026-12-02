@@ -10,8 +10,8 @@ class LandPipeline {
     public:
         LandPipeline();
 
-        void generate_land(int R = 30, int nb_atom = 8, const HeightMap& map);
-        void learning_dic();
+        std::vector<uint> generate_land(int R, int nb_atom, const HeightMap& map);
+        void learning_dic(int R, const HeightMap& map);
     private:
         void extract_patches(const HeightMap& map, std::vector<Patch>& patches);
         Patch extract(int cx, int cy, size_t nb_pixels, const HeightMap& map);

@@ -20,14 +20,14 @@ std::vector<uint> LandPipeline::generate_land(int R, int nb_atom, const HeightMa
     {
         Eigen::VectorXd coeff;
         // omp.compute_OMP(low_res_patches[p], HERE DICT, nb_atom, coeff);
-        vec_coeff.push_back(coeff)
+        vec_coeff.push_back(coeff);
     }
     std::vector<uint> new_heighmap;
     // TODO : with the 1:1 dict multi res give back the new heighmap
     return new_heighmap;
 }
 
-void LandPipeline::extract_patches(const HeightMap& map std::vector<Patch>& patches) {
+void LandPipeline::extract_patches(const HeightMap& map, std::vector<Patch>& patches) {
     patches.clear();
     patches.reserve(size_t(map.width / step + 1) * (map.height / step + 1));
 
@@ -77,6 +77,6 @@ Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, const HeightMap& m
 void LandPipeline::learning_dic(int R, const HeightMap& map) {
     radius = R;
     step = R;
-    hight_res_map = map
+    hight_res_map = map;
     extract_patches(map, hight_res_patches);
 }
