@@ -1,8 +1,9 @@
 #ifndef MESH_H
 #define MESH_H
 
-#include <glad/glad.h>
+#include "src/Utils.h"
 #include <Eigen>
+#include <glad/glad.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -75,6 +76,7 @@ class Mesh {
 
     void loadOFF(const std::string &filename);
     void loadHeightMap(const std::string &filename);
+    void loadHeightMap(const HeightMap &map);
     void centerAndScaleToUnit();
     void recomputeNormals();
 

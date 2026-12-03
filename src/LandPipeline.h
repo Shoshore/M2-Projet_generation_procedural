@@ -1,27 +1,37 @@
 #ifndef LAND_PIPELINE_H
 #define LAND_PIPELINE_H
 
-#include "Utils.h"
 #include "OMP.h"
+#include "Utils.h"
 #include <lib/stb_image.h>
 
-
 class LandPipeline {
-    public:
-        LandPipeline();
+  public:
+    LandPipeline();
 
-        std::vector<uint> generate_land(int R, int nb_atom, const HeightMap& map);
-        void learning_dic(int R, const HeightMap& map);
-    private:
-        void extract_patches(const HeightMap& map, std::vector<Patch>& patches);
-        Patch extract(int cx, int cy, size_t nb_pixels, const HeightMap& map);
-        OMP omp;
-        std::vector<Patch> low_res_patches;
-        std::vector<Patch> hight_res_patches;
-        HeightMap hight_res_map;
-        int radius;
-        int step;
-        int s;
+    std::vector<uint> generate_land(int R, int nb_atom, const HeightMap &map);
+    void learning_dic(int R, const HeightMap &map);
+
+    std::vector<Patch> extract_patches(const HeightMap &map, int R, int step);
+
+    std::vector<SparsePrimitive> decompose(const std::vector<Patch> &patches,
+                                           const Eigen::MatrixXd &D, int s);
+
+    HeightMap reconstruct(const std::vector<SparsePrimitive> &prims,
+                          const Eigen::MatrixXd &D, int R, int scale, int width,
+                          int height) const;
+
+  private:
+    Patch extract(const HeightMap &map, int cx, int cy,
+                  const Order &orders) const;
+
+    OMP omp;
+    std::vector<Patch> low_res_patches;
+    std::vector<Patch> high_res_patches;
+    const HeightMap *high_res_map = nullptr;
+    int radius;
+    int step;
+    int s;
 };
 
 #endif

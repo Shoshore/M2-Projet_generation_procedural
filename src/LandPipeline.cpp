@@ -2,12 +2,11 @@
 #include "src/Utils.h"
 #include <iostream>
 
-LandPipeline::LandPipeline()
-    : omp(OMP()) {}
-
+LandPipeline::LandPipeline() : omp(OMP()) {}
 
 // TODO : put somehow dict input
-std::vector<uint> LandPipeline::generate_land(int R, int nb_atom, const HeightMap& map) {
+std::vector<uint> LandPipeline::generate_land(int R, int nb_atom,
+                                              const HeightMap &map) {
     radius = R;
     step = radius;
     s = nb_atom;
@@ -16,8 +15,7 @@ std::vector<uint> LandPipeline::generate_land(int R, int nb_atom, const HeightMa
 
     std::vector<Eigen::VectorXd> vec_coeff;
     size_t lr_size = low_res_patches.size();
-    for (size_t p = 0; p < lr_size; p++)
-    {
+    for (size_t p = 0; p < lr_size; p++) {
         Eigen::VectorXd coeff;
         // omp.compute_OMP(low_res_patches[p], HERE DICT, nb_atom, coeff);
         vec_coeff.push_back(coeff);
@@ -27,56 +25,75 @@ std::vector<uint> LandPipeline::generate_land(int R, int nb_atom, const HeightMa
     return new_heighmap;
 }
 
-void LandPipeline::extract_patches(const HeightMap& map, std::vector<Patch>& patches) {
-    patches.clear();
-    patches.reserve(size_t(map.width / step + 1) * (map.height / step + 1));
+Patch LandPipeline::extract(const HeightMap &map, int cx, int cy,
+                            const Order &orders) const {
+    Patch p;
+    p.cx = cx;
+    p.cy = cy;
+    p.Ti.resize(orders.size());
 
-    int max_height = map.height - radius;
-    int max_width = map.width - radius;
+    double sum = 0;
+    for (size_t i = 0; i < orders.size(); i++) {
+        double val = map.at(cx + orders[i].first, cy + orders[i].second);
+        p.Ti(i) = val;
+        sum += val;
+    }
 
-    size_t nb_pixels = 0;
-    for (int dy = -radius; dy <= radius; dy++)
-        for (int dx = -radius; dx <= radius; dx++)
-            if (dx * dx + dy * dy <= radius * radius)
-                nb_pixels++;
-
-    for (int cy = radius; cy < max_height; cy += step)
-        for (int cx = radius; cx < max_width; cx += step)
-            patches.push_back(extract(cx, cy, nb_pixels, map));
+    p.zi = sum / orders.size();
+    p.Ti.array() -= p.zi;
+    p.norm = p.Ti.norm();
+    if (p.norm > 1e-12)
+        p.Ti /= p.norm;
+    return p;
 }
 
-Patch LandPipeline::extract(int cx, int cy, size_t nb_pixels, const HeightMap& map) {
-        Patch p;
-        p.cx = cx;
-        p.cy = cy;
-        p.Ti.resize(nb_pixels);
+std::vector<Patch> LandPipeline::extract_patches(const HeightMap &map, int R,
+                                                 int step) {
+    Order orders = disc_order(R);
+    std::vector<Patch> patches;
+    patches.reserve((map.width / step + 1) * (map.height / step + 1));
 
-        double sum = 0;
-        int count = 0;
-        int i = 0;
-        for (int dy = -radius; dy <= radius; dy++)
-            for (int dx = -radius; dx <= radius; dx++) {
-                if (dx * dx + dy * dy <= radius * radius) {
-                    int val = map.at(cx + dx, cy + dy);
-                    sum += val;
-                    p.Ti(i) = val;
-                    i++;
-                    count++;
-                }
-            }
-        double mean = double(sum / count);
-        p.Ti.array() -= mean;
-        double norm = p.Ti.norm();
-        if (norm > 1e-12)
-            p.Ti /= norm;
-        p.norm = norm;
-        return p;
+    for (int cy = 0; cy < map.height; cy += step)
+        for (int cx = 0; cx < map.width; cx += step)
+            patches.push_back(extract(map, cx, cy, orders));
 }
 
+std::vector<SparsePrimitive>
+LandPipeline::decompose(const std::vector<Patch> &patches,
+                        const Eigen::MatrixXd &D,
+                        int s) { // s = targeted sparsity
 
-void LandPipeline::learning_dic(int R, const HeightMap& map) {
+    std::vector<SparsePrimitive> prims(patches.size());
+
+    for (int i = 0; i < patches.size(); i++) {
+        const Patch &P = patches[i];
+        SparsePrimitive &S = prims[i];
+
+        S.cx = P.cx;
+        S.cy = P.cy;
+        S.zi = P.zi;
+
+        if (P.norm < 1e-9) // flat patch f_i = z_i
+            continue;
+
+        Eigen::VectorXd a;
+        OMP local;
+        local.compute_OMP(P.Ti, D, s, a);
+        for (int j = 0; j < a.size(); j++)
+            if (a(j) != 0.0)
+                S.coef.push_back({j, a(j) * P.norm});
+    }
+
+    return prims;
+}
+
+HeightMap LandPipeline::reconstruct(const std::vector<SparsePrimitive> &prims,
+                                    const Eigen::MatrixXd &D, int R, int scale,
+                                    int width, int height) const {}
+
+void LandPipeline::learning_dic(int R, const HeightMap &map) {
     radius = R;
     step = R;
-    hight_res_map = map;
-    extract_patches(map, hight_res_patches);
+    high_res_map = &map;
+    extract_patches(map, high_res_patches);
 }

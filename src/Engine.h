@@ -11,6 +11,7 @@ class Engine {
     void loadMesh(const char *path);
     void run();
     void loadHeightMap(const char *path);
+    void loadHeightMap(const HeightMap &map);
 
   private:
     void initLight();

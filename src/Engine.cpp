@@ -37,18 +37,16 @@ void Engine::initLight() {
     glEnable(GL_LIGHTING);
 }
 
-
 void Engine::loadMesh(const char *path) { m_mesh.loadOFF(path); }
 
-
 void Engine::loadHeightMap(const char *path) { m_mesh.loadHeightMap(path); }
-
+void Engine::loadHeightMap(const HeightMap &map) { m_mesh.loadHeightMap(map); }
 
 void Engine::render() {
     glViewport(0, 0, m_viewport.width(), m_viewport.height());
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    const Camera& cam = m_controls.camera();
+    const Camera &cam = m_controls.camera();
 
     glMatrixMode(GL_PROJECTION);
     glLoadMatrixf(cam.projectionMatrix().data());
@@ -61,6 +59,7 @@ void Engine::render() {
     glDisable(GL_BLEND);
     glColor3f(0.4f, 0.4f, 0.8f);
 
-    glPolygonMode(GL_FRONT_AND_BACK, m_controls.wireframe() ? GL_LINE : GL_FILL);
+    glPolygonMode(GL_FRONT_AND_BACK,
+                  m_controls.wireframe() ? GL_LINE : GL_FILL);
     m_mesh.draw();
 }
