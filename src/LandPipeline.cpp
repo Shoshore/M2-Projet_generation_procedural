@@ -56,6 +56,7 @@ std::vector<Patch> LandPipeline::extract_patches(const HeightMap &map, int R,
     for (int cy = 0; cy < map.height; cy += step)
         for (int cx = 0; cx < map.width; cx += step)
             patches.push_back(extract(map, cx, cy, orders));
+    return patches;
 }
 
 std::vector<SparsePrimitive>
@@ -86,10 +87,6 @@ LandPipeline::decompose(const std::vector<Patch> &patches,
 
     return prims;
 }
-
-HeightMap LandPipeline::reconstruct(const std::vector<SparsePrimitive> &prims,
-                                    const Eigen::MatrixXd &D, int R, int scale,
-                                    int width, int height) const {}
 
 void LandPipeline::learning_dic(int R, const HeightMap &map) {
     radius = R;

@@ -45,7 +45,7 @@ struct HeightMap {
 };
 
 inline HeightMap downsample(const HeightMap &map, int f) {
-    HeightMap res(map.width / f, map.height);
+    HeightMap res(map.width / f, map.height / f);
 
     for (int y = 0; y < res.height; y++)
         for (int x = 0; x < res.width; x++) {
@@ -88,6 +88,6 @@ struct SparsePrimitive {
     int cx = 0, cy;
     double zi = 0;
     std::vector<std::pair<int, double>> coef;
-}
+};
 
 #endif
