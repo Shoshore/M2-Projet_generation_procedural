@@ -21,9 +21,14 @@ class LandPipeline {
                           const Eigen::MatrixXd &D, int R, int scale, int width,
                           int height) const;
 
+    static void patches_to_matrices(const std::vector<Patch> &patches,
+                                    Eigen::MatrixXd &F,
+                                    Eigen::MatrixXd &candidates,
+                                    std::vector<int> &kept);
+
     std::vector<int> learn_dictionary(const Eigen::MatrixXd &F,
-                                      Eigen::MatrixXd &candidates, int N, int s,
-                                      int max_iter) {}
+                                      const Eigen::MatrixXd &candidates, int N,
+                                      int s, int max_iter, unsigned seed);
 
   private:
     Patch extract(const HeightMap &map, int cx, int cy,
