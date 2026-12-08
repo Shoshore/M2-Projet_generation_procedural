@@ -10,27 +10,6 @@
 
 LandPipeline::LandPipeline() : omp(OMP()) {}
 
-// TODO : put somehow dict input
-// std::vector<uint> LandPipeline::generate_land(int R, int nb_atom,
-//                                               const HeightMap &map) {
-//     radius = R;
-//     step = radius;
-//     s = nb_atom;
-
-//     // extract_patches(map, low_res_patches);
-
-//     std::vector<Eigen::VectorXd> vec_coeff;
-//     size_t lr_size = low_res_patches.size();
-//     for (size_t p = 0; p < lr_size; p++) {
-//         Eigen::VectorXd coeff;
-//         // omp.compute_OMP(low_res_patches[p], HERE DICT, nb_atom, coeff);
-//         vec_coeff.push_back(coeff);
-//     }
-//     std::vector<uint> new_heighmap;
-//     // TODO : with the 1:1 dict multi res give back the new heighmap
-//     return new_heighmap;
-// }
-
 Patch LandPipeline::extract(const HeightMap &map, int cx, int cy,
                             const Order &orders) const {
     Patch p;
@@ -93,13 +72,6 @@ LandPipeline::decompose(const std::vector<Patch> &patches,
 
     return prims;
 }
-
-// void LandPipeline::learning_dic(int R, const HeightMap &map) {
-//     radius = R;
-//     step = R;
-//     high_res_map = &map;
-//     extract_patches(map, high_res_patches);
-// }
 
 void LandPipeline::patches_to_matrices(const std::vector<Patch> &patches,
                                        Eigen::MatrixXd &F,
@@ -193,4 +165,30 @@ LandPipeline::learn_dictionary(const Eigen::MatrixXd &F,
         }
     }
     return idx;
+}
+
+
+
+void LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f)
+{
+    // high res operations
+    HeightMap multi_res_map = downsample(high_res_map, f);
+
+    Eigen::MatrixXd F;
+    Eigen::MatrixXd candidates;
+    std::vector<int> kept;
+    
+    std::vector<Patch> multi_res_patches = extract_patches(multi_res_map, R, step);
+    patches_to_matrices(multi_res_patches, F, candidates, kept);
+
+    std::vecotr<int> idx = learn_dictionary(F, candidates, nb_atom, s, max_iter, seed);
+    Eigen::MatrixXd D;
+    idxToMatrix(D, candidates, idx);
+    // TODO corres 1:1
+
+    // low res opreations
+    low_res_patches = extract_patches(low_res_map, R, step);
+    std::vector<SparsePrimitive> sparses = decompose(low_res_patches, D, s);
+
+    // TODO reconstruction
 }

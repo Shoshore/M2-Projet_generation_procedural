@@ -90,4 +90,11 @@ struct SparsePrimitive {
     std::vector<std::pair<int, double>> coef;
 };
 
+inline void idxToMatrix(Eigen::MatrixXd &D, Eigen::MatrixXd &candidates, std::vector<int> idx) {
+    D.clear();
+    D.resize(candidatsize.rows(), idx.size());
+    for (size_t j = 0; j < idx.size(); j++)
+        D.col(j) = candidates.col(idx[j]);     // atome j = patch numéro idx[j]
+}
+
 #endif

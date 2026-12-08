@@ -9,7 +9,6 @@ class LandPipeline {
   public:
     LandPipeline();
 
-    std::vector<uint> generate_land(int R, int nb_atom, const HeightMap &map);
     void learning_dic(int R, const HeightMap &map);
 
     std::vector<Patch> extract_patches(const HeightMap &map, int R, int step);
@@ -29,7 +28,8 @@ class LandPipeline {
     std::vector<int> learn_dictionary(const Eigen::MatrixXd &F,
                                       const Eigen::MatrixXd &candidates, int N,
                                       int s, int max_iter, unsigned seed);
-
+    
+    void amplification(const HeightMap &map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f);
   private:
     Patch extract(const HeightMap &map, int cx, int cy,
                   const Order &orders) const;
