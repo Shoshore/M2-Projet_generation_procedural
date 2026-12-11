@@ -47,7 +47,7 @@ class Camera {
     float m_aspect = 800.0f / 600.0f;
     float m_fov = 70.0f * M_PI / 180.0f;
     float m_near = 0.1f;
-    float m_far = 1000.0f;
+    float m_far = 10000.0f;
 
     const Eigen::Vector3f VEC_FRONT = {1.0f, 0.0f, 0.0f};
     const Eigen::Vector3f VEC_UP = {0.0f, 1.0f, 0.0f};
