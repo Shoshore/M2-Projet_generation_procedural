@@ -3,7 +3,7 @@
 
 #include "OMP.h"
 #include "Utils.h"
-#include <lib/stb_image.h>
+
 
 class LandPipeline {
   public:
@@ -29,8 +29,11 @@ class LandPipeline {
                                       const Eigen::MatrixXd &candidates, int N,
                                       int s, int max_iter, unsigned seed);
     
-    void amplification(const HeightMap &map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f);
+    HeightMap amplification(const HeightMap &map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f);
   private:
+    double upsample(const HeightMap &m, int x, int y, int f);
+    HeightMap amplification_reconstruction(const HeightMap &low_res_map, const std::vector<SparsePrimitive> &sparses,
+      const Eigen::MatrixXd &D_high, int R, int f, const std::string &path);
     Patch extract(const HeightMap &map, int cx, int cy,
                   const Order &orders) const;
 

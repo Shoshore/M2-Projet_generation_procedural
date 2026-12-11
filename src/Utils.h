@@ -15,7 +15,7 @@ struct HeightMap {
         : width(w), height(h), data(w * h, v) {}
     explicit HeightMap(const std::string &filename) { load_map(filename); }
 
-    bool load_map(const std::string &filename) {
+    void load_map(const std::string &filename) {
         int n = 0;
         unsigned short *img =
             stbi_load_16(filename.c_str(), &width, &height, &n, 0);
@@ -23,7 +23,7 @@ struct HeightMap {
         if (!img) {
             width = height = 0;
             data.clear();
-            return false;
+            return;
         }
 
         data.resize(width * height);
@@ -31,7 +31,6 @@ struct HeightMap {
             data[i] = img[i * n] / 257.f;
         stbi_image_free(img);
 
-        return true;
     }
 
     float &operator()(int x, int y) { return data[y * width + x]; }
@@ -91,8 +90,8 @@ struct SparsePrimitive {
 };
 
 inline void idxToMatrix(Eigen::MatrixXd &D, Eigen::MatrixXd &candidates, std::vector<int> idx) {
-    D.clear();
-    D.resize(candidatsize.rows(), idx.size());
+    D.resize(0, 0); // clear matrix
+    D.resize(candidates.rows(), idx.size());
     for (size_t j = 0; j < idx.size(); j++)
         D.col(j) = candidates.col(idx[j]);     // atome j = patch numéro idx[j]
 }

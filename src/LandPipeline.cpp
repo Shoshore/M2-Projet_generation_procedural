@@ -167,11 +167,64 @@ LandPipeline::learn_dictionary(const Eigen::MatrixXd &F,
     return idx;
 }
 
+double LandPipeline::upsample(const HeightMap &m, int x, int y, int f) {
+    const double u = std::clamp((x + 0.5) / f - 0.5, 0.0, m.width - 1.0);
+    const double v = std::clamp((y + 0.5) / f - 0.5, 0.0, m.height - 1.0);
+    const int x0 = int(u), y0 = int(v);
+    const int x1 = std::min(x0 + 1, m.width - 1), y1 = std::min(y0 + 1, m.height - 1);
+    const double a = u - x0, b = v - y0;
+    return (1 - b) * ((1 - a) * m.at(x0, y0) + a * m.at(x1, y0))
+         + b * ((1 - a) * m.at(x0, y1) + a * m.at(x1, y1));
+}
 
 
-void LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f)
+HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_map, const std::vector<SparsePrimitive> &sparses,
+    const Eigen::MatrixXd &D_high, int R, int f, const std::string &path)
 {
-    // high res operations
+    const int W = low_res_map.width * f, H = low_res_map.height * f;
+    const int side = (2 * R + 1) * f;
+    Eigen::MatrixXd acc = Eigen::MatrixXd::Zero(H, W);
+    Eigen::MatrixXd weight = Eigen::MatrixXd::Zero(H, W);
+    // patchs HR
+    const Order orders = disc_order(R);
+
+    for (const SparsePrimitive &q : sparses) {
+        Eigen::VectorXd h = Eigen::VectorXd::Zero(D_high.rows());
+        for (const auto &[atom, value] : q.coef)
+            h += value * D_high.col(atom);
+
+        int row = 0;
+        for (const auto &[dx, dy] : orders) {
+            for (int j = 0; j < f; j++)
+                for (int i = 0; i < f; i++, row++) {
+                    const int x = (q.cx + dx) * f + i;
+                    const int y = (q.cy + dy) * f + j;
+                    if (x < 0 || y < 0 || x >= W || y >= H)
+                        continue;
+
+                    const double d = std::hypot(dx + (i + 0.5) / f - 0.5, dy + (j + 0.5) / f - 0.5); // sqrt(x^2 + y^2)
+                    const double t = std::max(0.0, 1.0 - d / (R + 1));
+                    const double w = t * t + 1e-6;
+
+                    acc(y, x) += w * h(row);
+                    weight(y, x) += w;
+                }
+        }
+    }
+    // mean
+    HeightMap res(W, H);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            const double detail = weight(y, x) > 0 ? acc(y, x) / weight(y, x) : 0.0;
+            res(x, y) = float(upsample(low_res_map, x, y, f) + detail);
+        }
+        
+    return res;
+}
+
+HeightMap LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f)
+{
+    // multi res operation
     HeightMap multi_res_map = downsample(high_res_map, f);
 
     Eigen::MatrixXd F;
@@ -181,14 +234,34 @@ void LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &
     std::vector<Patch> multi_res_patches = extract_patches(multi_res_map, R, step);
     patches_to_matrices(multi_res_patches, F, candidates, kept);
 
-    std::vecotr<int> idx = learn_dictionary(F, candidates, nb_atom, s, max_iter, seed);
+    std::vector<int> idx = learn_dictionary(F, candidates, nb_atom, s, max_iter, seed);
     Eigen::MatrixXd D;
     idxToMatrix(D, candidates, idx);
-    // TODO corres 1:1
+    // high corres
+    const Order orders = disc_order(R);
+    Eigen::MatrixXd D_high(orders.size() * f * f, idx.size());
 
+    for (size_t a = 0; a < idx.size(); a++) {
+        const Patch &p = multi_res_patches[kept[idx[a]]];
+        const double norm = p.norm > 1e-12 ? p.norm : 1.0;
+        int row = 0;
+
+        for (const auto &[dx, dy] : orders) {
+            const int lx = std::clamp(p.cx + dx, 0, multi_res_map.width - 1);
+            const int ly = std::clamp(p.cy + dy, 0, multi_res_map.height - 1);
+
+        for (int j = 0; j < f; ++j)
+            for (int i = 0; i < f; ++i) {
+                const int x = lx * f + i, y = ly * f + j;
+                D_high(row++, a) =
+                    (high_res_map.at(x, y) - upsample(multi_res_map, x, y, f)) / norm;
+            }
+        }
+    }
     // low res opreations
     low_res_patches = extract_patches(low_res_map, R, step);
     std::vector<SparsePrimitive> sparses = decompose(low_res_patches, D, s);
-
-    // TODO reconstruction
+    // reconstruction
+    HeightMap amplified;
+    return amplification_reconstruction(low_res_map, sparses, D_high, R, f, "./assets/result/amplified.png");
 }
