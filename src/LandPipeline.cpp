@@ -182,14 +182,12 @@ HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_ma
     const Eigen::MatrixXd &D_high, int R, int f, const std::string &path)
 {
     const int W = low_res_map.width * f, H = low_res_map.height * f;
-    const int side = (2 * R + 1) * f;
     Eigen::MatrixXd acc = Eigen::MatrixXd::Zero(H, W);
     Eigen::MatrixXd weight = Eigen::MatrixXd::Zero(H, W);
-    // patchs HR
     const Order orders = disc_order(R);
 
     for (const SparsePrimitive &q : sparses) {
-        Eigen::VectorXd h = Eigen::VectorXd::Zero(D_high.rows());
+        Eigen::VectorXd h = Eigen::VectorXd::Constant(D_high.rows(), q.zi);
         for (const auto &[atom, value] : q.coef)
             h += value * D_high.col(atom);
 
@@ -202,25 +200,25 @@ HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_ma
                     if (x < 0 || y < 0 || x >= W || y >= H)
                         continue;
 
-                    const double d = std::hypot(dx + (i + 0.5) / f - 0.5, dy + (j + 0.5) / f - 0.5); // sqrt(x^2 + y^2)
-                    const double t = std::max(0.0, 1.0 - d / (R + 1));
-                    const double w = t * t + 1e-6;
+                    const double d = std::hypot(dx + (i + 0.5) / f - 0.5, dy + (j + 0.5) / f - 0.5);
+                    const double r = d / R;
+                    if (r >= 1.0)
+                        continue;
+                    const double w = 1.0 - r * r;
 
                     acc(y, x) += w * h(row);
                     weight(y, x) += w;
                 }
         }
     }
-    // mean
+
     HeightMap res(W, H);
     for (int y = 0; y < H; y++)
-        for (int x = 0; x < W; x++) {
-            const double detail = weight(y, x) > 0 ? acc(y, x) / weight(y, x) : 0.0;
-            res(x, y) = float(upsample(low_res_map, x, y, f) + detail);
-        }
-        
+        for (int x = 0; x < W; x++)
+            res(x, y) = weight(y, x) > 0 ? float(acc(y, x) / weight(y, x)) : float(upsample(low_res_map, x, y, f));
     return res;
 }
+
 
 HeightMap LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f)
 {
@@ -250,12 +248,11 @@ HeightMap LandPipeline::amplification(const HeightMap &low_res_map, const Height
             const int lx = std::clamp(p.cx + dx, 0, multi_res_map.width - 1);
             const int ly = std::clamp(p.cy + dy, 0, multi_res_map.height - 1);
 
-        for (int j = 0; j < f; ++j)
-            for (int i = 0; i < f; ++i) {
-                const int x = lx * f + i, y = ly * f + j;
-                D_high(row++, a) =
-                    (high_res_map.at(x, y) - upsample(multi_res_map, x, y, f)) / norm;
-            }
+            for (int j = 0; j < f; ++j)
+                for (int i = 0; i < f; ++i) {
+                    const int x = lx * f + i, y = ly * f + j;
+                    D_high(row++, a) = (high_res_map.at(x, y) - p.zi) / norm;
+                }
         }
     }
     // low res opreations
