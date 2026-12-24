@@ -32,22 +32,25 @@ add_executable(sparse
 
 	src/Camera.h
 	src/Camera.cpp
-	src/Mesh.h
-	src/Mesh.cpp
-	src/Scene.h
-	src/Transform.h
 	src/Controls.h
 	src/Controls.cpp
 	src/Engine.cpp
 	src/Engine.h
-	src/Viewport.cpp
-	src/Viewport.h
-	src/OMP.h
-	src/OMP.cpp
-	src/Utils.h
 	src/LandPipeline.h
 	src/LandPipeline.cpp
+	src/Mesh.h
+	src/Mesh.cpp
+	src/OMP.h
+	src/OMP.cpp
+	src/Scene.h
+	src/Transform.h
+	src/Texture.h
+	src/Texture.cpp
+	src/Utils.h
+	src/Viewport.cpp
+	src/Viewport.h
 
+	
 	lib/stb_image.h
 )
 target_include_directories(sparse PRIVATE
