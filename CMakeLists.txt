@@ -43,14 +43,17 @@ add_executable(sparse
 	src/OMP.h
 	src/OMP.cpp
 	src/Scene.h
+	src/SceneObject.h
+	src/SceneObject.cpp
 	src/Transform.h
 	src/Texture.h
 	src/Texture.cpp
 	src/Utils.h
 	src/Viewport.cpp
 	src/Viewport.h
-
 	
+	lib/shader.cpp
+	lib/shader.hpp
 	lib/stb_image.h
 )
 target_include_directories(sparse PRIVATE

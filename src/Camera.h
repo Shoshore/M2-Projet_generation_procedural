@@ -32,6 +32,10 @@ class Camera {
     void setFov(float fovDegrees);
     float aspect() const { return m_aspect; }
 
+    const Eigen::Matrix4f getView() const;
+    const Eigen::Matrix4f& getProjection() const;
+    const Eigen::Vector3f& getPosition() const;
+    
   private:
     void updateOrientation();
     void updateProjection();

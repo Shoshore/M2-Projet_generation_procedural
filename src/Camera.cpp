@@ -75,3 +75,15 @@ void Camera::updateProjection() {
     m_projection(2, 3) = (2.0f * m_far * m_near) / (m_near - m_far);
     m_projection(3, 2) = -1.0f;
 }
+
+const Eigen::Matrix4f Camera::getView() const {
+    return viewMatrix();
+}
+
+const Eigen::Matrix4f& Camera::getProjection() const {
+    return m_projection;
+}
+
+const Eigen::Vector3f& Camera::getPosition() const {
+    return m_position;
+}

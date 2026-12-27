@@ -1,20 +1,20 @@
+
 #ifndef TRANSFORM
 #define TRANSFORM
 
-#include "glm/detail/type_vec.hpp"
+#include <Eigen/Dense>
+#include <cmath>
 #include <iostream>
 
-#include <glm/ext.hpp>
-
 class Transform {
-    glm::mat4 m_matrix;
+    Eigen::Matrix4f m_matrix;
 
-    inline static glm::mat4 buildMat4(glm::mat3 mat) {
-        glm::mat4 result(1.);
+    inline static Eigen::Matrix4f buildMat4(const Eigen::Matrix3f &mat) {
+        Eigen::Matrix4f result = Eigen::Matrix4f::Identity();
 
         for (size_t i = 0; i < 3; i++) {
             for (size_t j = 0; j < 3; j++) {
-                result[i][j] = mat[i][j];
+                result(i, j) = mat(i, j);
             }
         }
 
@@ -22,76 +22,93 @@ class Transform {
     }
 
   public:
-    Transform() : m_matrix(1.) {}
+    Transform() : m_matrix(Eigen::Matrix4f::Identity()) {}
 
-    inline glm::mat4 getMatrix() const { return this->m_matrix; }
+    inline Eigen::Matrix4f getMatrix() const {
+        return this->m_matrix;
+    }
 
     inline Transform &scale(float x, float y, float z) {
-        glm::mat4 s(1.);
+        Eigen::Matrix4f s = Eigen::Matrix4f::Identity();
 
-        s[0][0] = x;
-        s[1][1] = y;
-        s[2][2] = z;
+        s(0, 0) = x;
+        s(1, 1) = y;
+        s(2, 2) = z;
 
         this->m_matrix *= s;
         return *this;
     }
 
     inline Transform &scale(float value) {
-        this->scale(value, value, value);
-        return *this;
-    }
-    inline Transform &scale(const glm::vec3 &s) {
-        this->scale(s[0], s[1], s[2]);
-        return *this;
+        return this->scale(value, value, value);
     }
 
-    inline Transform &skew(const glm::mat3 &skewMatrix) {
+    inline Transform &scale(const Eigen::Vector3f &s) {
+        return this->scale(s(0), s(1), s(2));
+    }
+
+    inline Transform &skew(const Eigen::Matrix3f &skewMatrix) {
         this->m_matrix *= buildMat4(skewMatrix);
         return *this;
     }
 
     inline Transform &translate(float x, float y, float z) {
-        glm::mat4 t(1.);
+        Eigen::Matrix4f t = Eigen::Matrix4f::Identity();
 
-        t[3][0] = x;
-        t[3][1] = y;
-        t[3][2] = z;
+        t(3, 0) = x;
+        t(3, 1) = y;
+        t(3, 2) = z;
 
         this->m_matrix *= t;
         return *this;
     }
 
     inline Transform &translate(float value) {
-        this->translate(value, value, value);
-        return *this;
+        return this->translate(value, value, value);
     }
 
-    inline Transform &translate(const glm::vec3 &s) {
-        this->translate(s[0], s[1], s[2]);
-        return *this;
+    inline Transform &translate(const Eigen::Vector3f &s) {
+        return this->translate(s(0), s(1), s(2));
     }
 
     inline Transform &rotationX(float angle) {
-        glm::mat3 r(1, 0., 0., 0., cos(glm::radians(angle)),
-                    sin((glm::radians(angle))), 0., -sin((glm::radians(angle))),
-                    cos(glm::radians(angle)));
+        const float rad = angle * static_cast<float>(M_PI) / 180.f;
+        const float c = std::cos(rad);
+        const float s = std::sin(rad);
+
+        Eigen::Matrix3f r;
+        r << 1.f, 0.f, 0.f,
+             0.f, c,   s,
+             0.f, -s,  c;
+
         this->m_matrix *= buildMat4(r);
         return *this;
     }
 
     inline Transform &rotationY(float angle) {
-        glm::mat3 r(cos(glm::radians(angle)), 0., -sin((glm::radians(angle))),
-                    0., 1., 0., sin((glm::radians(angle))), 0.,
-                    cos(glm::radians(angle)));
+        const float rad = angle * static_cast<float>(M_PI) / 180.f;
+        const float c = std::cos(rad);
+        const float s = std::sin(rad);
+
+        Eigen::Matrix3f r;
+        r << c,   0.f, -s,
+             0.f, 1.f, 0.f,
+             s,   0.f, c;
+
         this->m_matrix *= buildMat4(r);
         return *this;
     }
 
     inline Transform &rotationZ(float angle) {
-        glm::mat3 r(cos(glm::radians(angle)), sin((glm::radians(angle))), 0.,
-                    -sin((glm::radians(angle))), cos(glm::radians(angle)), 0.,
-                    0., 0., 1.);
+        const float rad = angle * static_cast<float>(M_PI) / 180.f;
+        const float c = std::cos(rad);
+        const float s = std::sin(rad);
+
+        Eigen::Matrix3f r;
+        r << c,   s,   0.f,
+             -s,  c,   0.f,
+             0.f, 0.f, 1.f;
+
         this->m_matrix *= buildMat4(r);
         return *this;
     }
@@ -101,33 +118,31 @@ class Transform {
         return *this;
     }
 
-    inline glm::vec4 computeVec4(const glm::vec4 &in) const {
+    inline Eigen::Vector4f computeVec4(const Eigen::Vector4f &in) const {
         return this->m_matrix * in;
     }
 
-    inline glm::vec3 computeVec3(const glm::vec3 &in) const {
-        glm::vec4 tmp = this->m_matrix * glm::vec4(in, 1.);
-        return glm::vec3(tmp[0], tmp[1], tmp[2]);
+    inline Eigen::Vector3f computeVec3(const Eigen::Vector3f &in) const {
+        Eigen::Vector4f tmp(in(0), in(1), in(2), 1.f);
+        tmp = this->m_matrix * tmp;
+
+        return Eigen::Vector3f(tmp(0), tmp(1), tmp(2));
     }
 
-    inline glm::mat4 computeMat4(const glm::mat4 &in) const {
+    inline Eigen::Matrix4f computeMat4(const Eigen::Matrix4f &in) const {
         return this->m_matrix * in;
     }
 
-    inline glm::vec3 getPosition() const {
-        return {this->m_matrix[3][0], this->m_matrix[3][1],
-                this->m_matrix[3][2]};
+    inline Eigen::Vector3f getPosition() const {
+        return {
+            this->m_matrix(3, 0),
+            this->m_matrix(3, 1),
+            this->m_matrix(3, 2)
+        };
     }
 
     inline void print() const {
-        for (size_t i = 0; i < 4; i++) {
-            for (size_t j = 0; j < 4; j++) {
-                std::cout << m_matrix[j][i];
-                if (j < 3)
-                    std::cout << "\t";
-            }
-            std::cout << "\n";
-        }
+        std::cout << this->m_matrix << "\n";
     }
 };
 
@@ -141,12 +156,12 @@ inline Transform scale(float value) {
     return t.scale(value);
 }
 
-inline Transform scale(const glm::vec3 &s) {
+inline Transform scale(const Eigen::Vector3f &s) {
     Transform t;
     return t.scale(s);
 }
 
-inline Transform skew(const glm::mat3 &skewMatrix) {
+inline Transform skew(const Eigen::Matrix3f &skewMatrix) {
     Transform t;
     return t.skew(skewMatrix);
 }
@@ -161,7 +176,7 @@ inline Transform translate(float value) {
     return t.translate(value);
 }
 
-inline Transform translate(const glm::vec3 &s) {
+inline Transform translate(const Eigen::Vector3f &s) {
     Transform t;
     return t.translate(s);
 }
