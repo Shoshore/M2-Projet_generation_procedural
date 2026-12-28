@@ -63,7 +63,7 @@ class Mesh {
 
     bool hasNormals() const;
     bool hasUVs() const;
-    void draw() const;
+    void draw(int mode = 0) const;
     void cleanUp();
 
     std::vector<Eigen::Vector3f> getVertices() const;

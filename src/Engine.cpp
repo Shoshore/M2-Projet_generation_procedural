@@ -68,7 +68,7 @@ void Engine::ShaderloadHeightMap(const HeightMap &map) {
 
     const float size = static_cast<float>(std::max(map.width, map.height));
     const Eigen::Vector3f pos(0.0f, size, 0.5f * size);
-    const float intensity = 3.0f * pos.squaredNorm(); // compense l'atténuation 1/d²
+    const float intensity = 3.0f * pos.squaredNorm();
 
     m_lights.clear();
     m_lights.emplace_back(pos, Eigen::Vector3f::Constant(intensity));
@@ -93,7 +93,7 @@ void Engine::render() {
 
     glPolygonMode(GL_FRONT_AND_BACK,
                   m_controls.wireframe() ? GL_LINE : GL_FILL);
-    m_mesh.draw();
+    m_mesh.draw(1);
 }
 
 void Engine::renderShader() {

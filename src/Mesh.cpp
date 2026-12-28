@@ -55,7 +55,7 @@ Mesh::MeshData::MeshData(const std::vector<Eigen::Vector3f> &vertices,
         glEnableVertexAttribArray(2);
     }
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo); // mémorisé par le VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
 
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -108,14 +108,48 @@ Mesh::Mesh(const std::vector<Eigen::Vector3f> &vertices,
 bool Mesh::hasNormals() const { return data && data->hasNormals(); }
 bool Mesh::hasUVs() const { return data && data->hasUVs(); }
 
-
-void Mesh::draw() const {   // garde ta signature actuelle
+void Mesh::draw(int mode) const {
+    if (mode == 0) {
     if (!data) return;
 
     glBindVertexArray(data->vao);
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(data->indices.size()),
                    GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
+    } else {
+        if (!data) {
+        return;
+    }
+
+    glBindBuffer(GL_ARRAY_BUFFER, data->vbo);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glVertexPointer(3, GL_FLOAT, 0, nullptr);
+
+    if (hasNormals()) {
+        glBindBuffer(GL_ARRAY_BUFFER, data->nbo);
+        glEnableClientState(GL_NORMAL_ARRAY);
+        glNormalPointer(GL_FLOAT, 0, nullptr);
+    }
+
+    if (hasUVs()) {
+        glBindBuffer(GL_ARRAY_BUFFER, data->ubo);
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        glTexCoordPointer(2, GL_FLOAT, 0, nullptr);
+    }
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, data->ebo);
+    glDrawElements(GL_TRIANGLES, data->indexCount(), GL_UNSIGNED_INT, nullptr);
+
+    glDisableClientState(GL_VERTEX_ARRAY);
+    if (hasNormals()) {
+        glDisableClientState(GL_NORMAL_ARRAY);
+    }
+    if (hasUVs()) {
+        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    }
 }
 
 void Mesh::cleanUp() { data.reset(); }
