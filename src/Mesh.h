@@ -15,6 +15,7 @@ class Mesh {
         GLuint nbo;
         GLuint ubo;
         GLuint ebo;
+        GLuint vao;
 
         std::vector<Eigen::Vector3f> vertices;
         std::vector<Eigen::Vector3f> normals;
@@ -77,6 +78,7 @@ class Mesh {
     void loadOFF(const std::string &filename);
     void loadHeightMap(const std::string &filename);
     void loadHeightMap(const HeightMap &map);
+    void ShaderloadHeightMap(const HeightMap &map);
     void centerAndScaleToUnit();
     void recomputeNormals();
 

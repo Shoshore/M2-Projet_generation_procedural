@@ -11,7 +11,7 @@ Mesh::MeshData::MeshData(const std::vector<Eigen::Vector3f> &vertices,
                          const std::vector<unsigned int> &indices,
                          const std::vector<Eigen::Vector3f> &normals,
                          const std::vector<Eigen::Vector2f> &uvs)
-    : vbo(0), nbo(0), ubo(0), ebo(0), vertices(vertices), normals(normals),
+    : vbo(0), nbo(0), ubo(0), ebo(0), vao(0), vertices(vertices), normals(normals),
       uvs(uvs), indices(indices) {
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
@@ -36,9 +36,29 @@ Mesh::MeshData::MeshData(const std::vector<Eigen::Vector3f> &vertices,
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int),
                  indices.data(), GL_STATIC_DRAW);
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
 
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector3f), nullptr);
+    glEnableVertexAttribArray(0);
+
+    if (hasNormals()) {
+        glBindBuffer(GL_ARRAY_BUFFER, nbo);
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector3f), nullptr);
+        glEnableVertexAttribArray(1);
+    }
+
+    if (hasUVs()) {
+        glBindBuffer(GL_ARRAY_BUFFER, ubo);
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector2f), nullptr);
+        glEnableVertexAttribArray(2);
+    }
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo); // mémorisé par le VAO
+
+    glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 Mesh::MeshData::~MeshData() {
@@ -88,39 +108,14 @@ Mesh::Mesh(const std::vector<Eigen::Vector3f> &vertices,
 bool Mesh::hasNormals() const { return data && data->hasNormals(); }
 bool Mesh::hasUVs() const { return data && data->hasUVs(); }
 
-void Mesh::draw() const {
-    if (!data) {
-        return;
-    }
 
-    glBindBuffer(GL_ARRAY_BUFFER, data->vbo);
-    glEnableClientState(GL_VERTEX_ARRAY);
-    glVertexPointer(3, GL_FLOAT, 0, nullptr);
+void Mesh::draw() const {   // garde ta signature actuelle
+    if (!data) return;
 
-    if (hasNormals()) {
-        glBindBuffer(GL_ARRAY_BUFFER, data->nbo);
-        glEnableClientState(GL_NORMAL_ARRAY);
-        glNormalPointer(GL_FLOAT, 0, nullptr);
-    }
-
-    if (hasUVs()) {
-        glBindBuffer(GL_ARRAY_BUFFER, data->ubo);
-        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-        glTexCoordPointer(2, GL_FLOAT, 0, nullptr);
-    }
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, data->ebo);
-    glDrawElements(GL_TRIANGLES, data->indexCount(), GL_UNSIGNED_INT, nullptr);
-
-    glDisableClientState(GL_VERTEX_ARRAY);
-    if (hasNormals()) {
-        glDisableClientState(GL_NORMAL_ARRAY);
-    }
-    if (hasUVs()) {
-        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-    }
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glBindVertexArray(data->vao);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(data->indices.size()),
+                   GL_UNSIGNED_INT, nullptr);
+    glBindVertexArray(0);
 }
 
 void Mesh::cleanUp() { data.reset(); }
@@ -249,6 +244,51 @@ void Mesh::loadHeightMap(const HeightMap &map) {
     }
 
     updateMeshData(vertices, indices, {}, {});
+    recomputeNormals();
+}
+
+void Mesh::ShaderloadHeightMap(const HeightMap &map) {
+    if (map.width <= 0 || map.height <= 0 ||
+        map.data.size() < static_cast<std::size_t>(map.width) * map.height) {
+        throw std::invalid_argument(
+            "Pas les bonnes dimensions pour la heightmap ");
+    }
+
+    std::vector<Eigen::Vector3f> vertices;
+    std::vector<unsigned int> indices;
+    vertices.reserve(static_cast<std::size_t>(map.width) * map.height);
+    indices.reserve(static_cast<std::size_t>(map.width - 1) * (map.height - 1) *
+                    6);
+
+    const float yScale = 1.0f;
+    const float yShift = 16.0f;
+    std::vector<Eigen::Vector2f> uvs;
+    uvs.reserve(vertices.capacity());
+    const float tiling = 8.0f;
+    for (int i = 0; i < map.height; ++i) {
+        for (int j = 0; j < map.width; ++j) {
+            vertices.emplace_back(-map.height / 2.0f + i,
+                                  map(j, i) * yScale - yShift,
+                                  -map.width / 2.0f + j);
+            uvs.emplace_back(tiling * j / (map.width - 1),
+                             tiling * i / (map.height - 1));            
+        }
+    }
+
+    for (int i = 0; i < map.height - 1; ++i) {
+        for (int j = 0; j < map.width - 1; ++j) {
+            indices.insert(
+                indices.end(),
+                {static_cast<unsigned int>(i * map.width + j),
+                 static_cast<unsigned int>(i * map.width + j + 1),
+                 static_cast<unsigned int>(i * map.width + j + map.width),
+                 static_cast<unsigned int>(i * map.width + j + map.width),
+                 static_cast<unsigned int>(i * map.width + j + 1),
+                 static_cast<unsigned int>(i * map.width + j + map.width + 1)});
+        }
+    }
+
+    updateMeshData(vertices, indices, {}, uvs);
     recomputeNormals();
 }
 
