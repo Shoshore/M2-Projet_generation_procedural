@@ -4,6 +4,7 @@
 #include <Eigen>
 #include <algorithm>
 #include <lib/stb_image.h>
+#include <random>
 #include <string>
 
 struct HeightMap {
@@ -30,7 +31,6 @@ struct HeightMap {
         for (size_t i = 0; i < data.size(); i++)
             data[i] = img[i * n] / 257.f;
         stbi_image_free(img);
-
     }
 
     float &operator()(int x, int y) { return data[y * width + x]; }
@@ -89,11 +89,48 @@ struct SparsePrimitive {
     std::vector<std::pair<int, double>> coef;
 };
 
-inline void idxToMatrix(Eigen::MatrixXd &D, Eigen::MatrixXd &candidates, std::vector<int> idx) {
+inline const std::vector<int> &permutation() {
+    static const std::vector<int> table = [] {
+        std::vector<int> p(256);
+        std::iota(p.begin(), p.end(), 0);
+        std::shuffle(p.begin(), p.end(), std::mt19937(0));
+        return p;
+    }();
+
+    return table;
+}
+
+inline double gradient_dot(int ix, int iy, double dx, double dy) {
+    static const double gradient[8][2] = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1},
+                                          {1, 0}, {-1, 0}, {0, 1},  {0, -1}};
+
+    const std::vector<int> &perm = permutation();
+    const int h = perm[(perm[ix & 255] + iy) & 255] % 8;
+    return gradient[h][0] * dx + gradient[h][1] * dy;
+}
+
+inline double perlin(double x, double y) {
+    const int ix = int(std::floor(x)), iy = int(std::floor(y));
+    const double fx = x - ix, fy = y - iy;
+
+    // courbe de lissage de Perlin : 6t^5 - 15t^4 + 10t^3
+}
+
+enum class NoiseType {
+    Perlin,
+    Ridged,
+    RidgedMulti
+}; // c'est les seuls types de bruits que j'ai trouvé dans le papier
+
+// dans la figure 4 il y a 8 termes donc je dois les avoir quelque part
+const int NB_TERMES = 8;
+
+inline void idxToMatrix(Eigen::MatrixXd &D, Eigen::MatrixXd &candidates,
+                        std::vector<int> idx) {
     D.resize(0, 0); // clear matrix
     D.resize(candidates.rows(), idx.size());
     for (size_t j = 0; j < idx.size(); j++)
-        D.col(j) = candidates.col(idx[j]);     // atome j = patch numéro idx[j]
+        D.col(j) = candidates.col(idx[j]); // atome j = patch numéro idx[j]
 }
 
 #endif
