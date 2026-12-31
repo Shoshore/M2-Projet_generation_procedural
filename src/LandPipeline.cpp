@@ -171,16 +171,16 @@ double LandPipeline::upsample(const HeightMap &m, int x, int y, int f) {
     const double u = std::clamp((x + 0.5) / f - 0.5, 0.0, m.width - 1.0);
     const double v = std::clamp((y + 0.5) / f - 0.5, 0.0, m.height - 1.0);
     const int x0 = int(u), y0 = int(v);
-    const int x1 = std::min(x0 + 1, m.width - 1), y1 = std::min(y0 + 1, m.height - 1);
+    const int x1 = std::min(x0 + 1, m.width - 1),
+              y1 = std::min(y0 + 1, m.height - 1);
     const double a = u - x0, b = v - y0;
-    return (1 - b) * ((1 - a) * m.at(x0, y0) + a * m.at(x1, y0))
-         + b * ((1 - a) * m.at(x0, y1) + a * m.at(x1, y1));
+    return (1 - b) * ((1 - a) * m.at(x0, y0) + a * m.at(x1, y0)) +
+           b * ((1 - a) * m.at(x0, y1) + a * m.at(x1, y1));
 }
 
-
-HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_map, const std::vector<SparsePrimitive> &sparses,
-    const Eigen::MatrixXd &D_high, int R, int f, const std::string &path)
-{
+HeightMap LandPipeline::amplification_reconstruction(
+    const HeightMap &low_res_map, const std::vector<SparsePrimitive> &sparses,
+    const Eigen::MatrixXd &D_high, int R, int f, const std::string &path) {
     const int W = low_res_map.width * f, H = low_res_map.height * f;
     Eigen::MatrixXd acc = Eigen::MatrixXd::Zero(H, W);
     Eigen::MatrixXd weight = Eigen::MatrixXd::Zero(H, W);
@@ -200,7 +200,8 @@ HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_ma
                     if (x < 0 || y < 0 || x >= W || y >= H)
                         continue;
 
-                    const double d = std::hypot(dx + (i + 0.5) / f - 0.5, dy + (j + 0.5) / f - 0.5);
+                    const double d = std::hypot(dx + (i + 0.5) / f - 0.5,
+                                                dy + (j + 0.5) / f - 0.5);
                     const double r = d / R;
                     if (r >= 1.0)
                         continue;
@@ -215,24 +216,29 @@ HeightMap LandPipeline::amplification_reconstruction(const HeightMap &low_res_ma
     HeightMap res(W, H);
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++)
-            res(x, y) = weight(y, x) > 0 ? float(acc(y, x) / weight(y, x)) : float(upsample(low_res_map, x, y, f));
+            res(x, y) = weight(y, x) > 0
+                            ? float(acc(y, x) / weight(y, x))
+                            : float(upsample(low_res_map, x, y, f));
     return res;
 }
 
-
-HeightMap LandPipeline::amplification(const HeightMap &low_res_map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f)
-{
+HeightMap LandPipeline::amplification(const HeightMap &low_res_map,
+                                      const HeightMap &high_res_map, int R,
+                                      int nb_atom, int step, int s,
+                                      int max_iter, unsigned seed, int f) {
     // multi res operation
     HeightMap multi_res_map = downsample(high_res_map, f);
 
     Eigen::MatrixXd F;
     Eigen::MatrixXd candidates;
     std::vector<int> kept;
-    
-    std::vector<Patch> multi_res_patches = extract_patches(multi_res_map, R, step);
+
+    std::vector<Patch> multi_res_patches =
+        extract_patches(multi_res_map, R, step);
     patches_to_matrices(multi_res_patches, F, candidates, kept);
 
-    std::vector<int> idx = learn_dictionary(F, candidates, nb_atom, s, max_iter, seed);
+    std::vector<int> idx =
+        learn_dictionary(F, candidates, nb_atom, s, max_iter, seed);
     Eigen::MatrixXd D;
     idxToMatrix(D, candidates, idx);
     // high corres
@@ -260,5 +266,39 @@ HeightMap LandPipeline::amplification(const HeightMap &low_res_map, const Height
     std::vector<SparsePrimitive> sparses = decompose(low_res_patches, D, s);
     // reconstruction
     HeightMap amplified;
-    return amplification_reconstruction(low_res_map, sparses, D_high, R, f, "./assets/result/amplified.png");
+    return amplification_reconstruction(low_res_map, sparses, D_high, R, f,
+                                        "./assets/result/amplified.png");
+}
+
+std::vector<NoiseAtom> LandPipeline::make_noise_atoms(NoiseType type, int M,
+                                                      int R,
+                                                      unsigned seed) const {
+
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<double> unit(0.0, 1.0);
+    const Order orders = disc_order(R);
+
+    std::vector<NoiseAtom> atoms;
+
+    while (atoms.size() < M) {
+        NoiseAtom a;
+        a.type = type;
+
+        double lambda = R * (1.0 + 3.0 * unit(rng));
+        double gain = 1.0;
+
+        for (int j = 0; j < NB_TERMES; j++) {
+            a.lambda[j] = lambda;
+            a.a[j] = gain * unit(rng);
+
+            lambda /= 2.0;
+            gain /= 2.0;
+        }
+
+        a.decal_x = 1000.0 * unit(rng);
+        a.decal_y = 1000.0 * unit(rng);
+
+        // TODO moyenne et norme sur le disque, calclulées une fois pour toutes
+    }
+    return atoms;
 }

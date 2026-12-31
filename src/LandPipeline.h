@@ -4,7 +4,6 @@
 #include "OMP.h"
 #include "Utils.h"
 
-
 class LandPipeline {
   public:
     LandPipeline();
@@ -28,12 +27,22 @@ class LandPipeline {
     std::vector<int> learn_dictionary(const Eigen::MatrixXd &F,
                                       const Eigen::MatrixXd &candidates, int N,
                                       int s, int max_iter, unsigned seed);
-    
-    HeightMap amplification(const HeightMap &map, const HeightMap &high_res_map, int R, int nb_atom, int step, int s, int max_iter, unsigned seed, int f);
+
+    HeightMap amplification(const HeightMap &map, const HeightMap &high_res_map,
+                            int R, int nb_atom, int step, int s, int max_iter,
+                            unsigned seed, int f);
+
+    // M atomes analytiques tirés au hasard (Le dic D~ là >:c)
+    std::vector<NoiseAtom> make_noise_atoms(NoiseType type, int M, int R,
+                                            unsigned seed) const;
+
   private:
     double upsample(const HeightMap &m, int x, int y, int f);
-    HeightMap amplification_reconstruction(const HeightMap &low_res_map, const std::vector<SparsePrimitive> &sparses,
-      const Eigen::MatrixXd &D_high, int R, int f, const std::string &path);
+    HeightMap
+    amplification_reconstruction(const HeightMap &low_res_map,
+                                 const std::vector<SparsePrimitive> &sparses,
+                                 const Eigen::MatrixXd &D_high, int R, int f,
+                                 const std::string &path);
     Patch extract(const HeightMap &map, int cx, int cy,
                   const Order &orders) const;
 
